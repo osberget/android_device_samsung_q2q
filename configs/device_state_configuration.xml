@@ -31,4 +31,16 @@
       </lid-switch>
     </conditions>
   </device-state>
+
+  <!-- REAR_DISPLAY_MODE configuration -->
+  <device-state>
+    <identifier>4</identifier>
+    <name>REAR_DISPLAY_MODE</name>
+    <properties>
+      <property>com.android.server.policy.PROPERTY_EMULATED_ONLY</property>
+      <property>com.android.server.policy.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY</property>
+      <property>com.android.server.policy.PROPERTY_POLICY_AVAILABLE_FOR_APP_REQUEST</property>
+      <property>com.android.server.policy.PROPERTY_FEATURE_REAR_DISPLAY</property>
+    </properties>
+  </device-state>
 </device-state-config>

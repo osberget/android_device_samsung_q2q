@@ -67,7 +67,8 @@ PRODUCT_SYSTEM_PROPERTIES += \
     bluetooth.profile.hfp.ag.enabled=true \
     bluetooth.profile.hid.host.enabled=true \
     bluetooth.profile.pan.nap.enabled=true \
-    bluetooth.profile.pan.panu.enabled=true
+    bluetooth.profile.pan.panu.enabled=true \
+    ro.audio.bt.g_sco_samplerate=true
 
 # Disable Qualcomm SPU / StrongBox SPU checks and set unencrypted data state
 PRODUCT_VENDOR_PROPERTIES += \
@@ -124,6 +125,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json \
     $(LOCAL_PATH)/cgroups.json:system/etc/cgroups.json \
     $(LOCAL_PATH)/configs/device_state_configuration.xml:system/etc/devicestate/device_state_configuration.xml \
+    $(LOCAL_PATH)/configs/display_layout_configuration.xml:system/etc/displayconfig/display_layout_configuration.xml \
+    $(LOCAL_PATH)/configs/vendor_file_contexts:system/etc/q2q_vendor_file_contexts \
     system/core/rootdir/etc/ld.config.txt:system/etc/ld.config.txt \
     $(foreach f,$(wildcard $(LOCAL_PATH)/vndk-30/lib64/*.so),$(f):system/lib64/vndk-30/$(notdir $(f))) \
     $(foreach f,$(wildcard $(LOCAL_PATH)/vndk-30/lib/*.so),$(f):system/lib/vndk-30/$(notdir $(f)))

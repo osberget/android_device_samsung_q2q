@@ -41,6 +41,10 @@ on post-fs
     mount none /system/etc/media_codecs.xml /vendor/etc/media_codecs.xml bind
     mount none /system/etc/audio_policy_configuration.xml /vendor/etc/audio_policy_configuration.xml bind
     mount none /system/etc/devicestate/device_state_configuration.xml /vendor/etc/devicestate/device_state_configuration.xml bind
+    mount none /system/etc/displayconfig/display_layout_configuration.xml /vendor/etc/displayconfig/display_layout_configuration.xml bind
+    mount none /system/etc/q2q_vendor_file_contexts /vendor/etc/selinux/vendor_file_contexts bind
+    restart ueventd
+    exec - root root -- /system/bin/setfattr -n security.selinux -v u:object_r:sysfs:s0 /sys/bus/usb/devices
     mkdir /odm 0755 root root
     mount tmpfs tmpfs /odm mode=0755,size=64M
     mkdir /odm/lib 0755 root root

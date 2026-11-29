@@ -1,0 +1,54 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<layouts>
+  <layout>
+    <!-- DEFAULT (-1): inner display enabled, outer display disabled -->
+    <state>-1</state>
+
+    <display enabled="true" defaultDisplay="true">
+      <address>4630947232161729154</address>
+    </display>
+
+    <display enabled="false">
+      <address>4630947232161729155</address>
+    </display>
+  </layout>
+
+  <layout>
+    <!-- CLOSE: inner display disabled, outer display enabled -->
+    <state>0</state>
+
+    <display enabled="false">
+      <address>4630947232161729154</address>
+    </display>
+
+    <display enabled="true" defaultDisplay="true">
+      <address>4630947232161729155</address>
+    </display>
+  </layout>
+
+  <layout>
+    <!-- OPEN: inner display enabled, outer display disabled -->
+    <state>3</state>
+
+    <display enabled="true" defaultDisplay="true">
+      <address>4630947232161729154</address>
+    </display>
+
+    <display enabled="false">
+      <address>4630947232161729155</address>
+    </display>
+  </layout>
+
+  <layout>
+    <!-- REAR_DISPLAY_MODE: inner display disabled, outer display enabled -->
+    <state>4</state>
+
+    <display enabled="false">
+      <address>4630947232161729154</address>
+    </display>
+
+    <display enabled="true" defaultDisplay="true">
+      <address>4630947232161729155</address>
+    </display>
+  </layout>
+</layouts>

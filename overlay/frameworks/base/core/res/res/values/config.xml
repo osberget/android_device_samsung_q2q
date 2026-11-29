@@ -20,9 +20,45 @@
         <item>0</item>
     </integer-array>
 
+    <!-- Device states corresponding to the device being open (OPEN = 3) -->
+    <integer-array name="config_openDeviceStates">
+        <item>3</item>
+    </integer-array>
+
+    <!-- Device states corresponding to rear display mode (REAR_DISPLAY_MODE = 4) -->
+    <integer-array name="config_rearDisplayDeviceStates">
+        <item>4</item>
+    </integer-array>
+
+    <!-- Wake up when unfolding (OPEN = 3) and sleep when folding (CLOSE = 0) -->
+    <integer-array name="config_deviceStatesOnWhichToWakeUp">
+        <item>3</item>
+    </integer-array>
+    <integer-array name="config_deviceStatesOnWhichToSleep">
+        <item>0</item>
+    </integer-array>
+
+    <!-- Per-posture rotation lock defaults: folded=locked (0:1), unfolded=unlocked (2:2), rear=fallback to folded (3:0:0) -->
+    <string-array name="config_perDeviceStateRotationLockDefaults" translatable="false">
+        <item>0:1</item>
+        <item>2:2</item>
+        <item>3:0:0</item>
+    </string-array>
+
+    <!-- Enable unfold transition animation (without hinge angle sensor) -->
+    <bool name="config_unfoldTransitionEnabled">true</bool>
+
+    <!-- Enable per-app aspect ratio settings and display aspect ratio letterboxing -->
+    <bool name="config_appCompatUserAppAspectRatioSettingsIsEnabled">true</bool>
+    <bool name="config_appCompatUserAppAspectRatioFullscreenIsEnabled">true</bool>
+    <bool name="config_letterboxIsDisplayAspectRatioForFixedOrientationLetterboxEnabled">true</bool>
+
     <!-- Show Fold lock behavior setting in Settings -> Display -->
     <bool name="config_fold_lock_behavior">true</bool>
 
     <!-- Default peak refresh rate -->
     <integer name="config_defaultPeakRefreshRate">120</integer>
+
+    <!-- Package responsible for Contextual Search (Circle to Search) -->
+    <string name="config_defaultContextualSearchPackageName" translatable="false">com.google.android.googlequicksearchbox</string>
 </resources>
