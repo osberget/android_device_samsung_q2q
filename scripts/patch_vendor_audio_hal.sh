@@ -48,7 +48,7 @@ cp --reflink=auto "$BASE_IMAGE" "$TMP_IMAGE"
 debugfs -w -R "write $HAL /lib64/hw/audio.primary.lahaina.so" "$TMP_IMAGE" >/dev/null
 debugfs -w -R 'set_inode_field /lib64/hw/audio.primary.lahaina.so mode 0100644' "$TMP_IMAGE" >/dev/null
 debugfs -w -R 'ea_set /lib64/hw/audio.primary.lahaina.so security.selinux u:object_r:vendor_hal_file:s0' "$TMP_IMAGE" >/dev/null
-debugfs -R 'stat /lib64/hw/audio.primary.lahaina.so' "$TMP_IMAGE" | rg -q 'Type: regular.*Mode:  0644'
+debugfs -R 'stat /lib64/hw/audio.primary.lahaina.so' "$TMP_IMAGE" | grep -Eq 'Type: regular.*Mode:  0644'
 
 # The stock vendor image is used as a prebuilt, so PRODUCT_PACKAGES does not
 # install the AOSP Bluetooth Audio AIDL provider into it. Add the built provider
@@ -59,9 +59,9 @@ debugfs -w -R 'ea_set /lib64/android.hardware.bluetooth.audio-impl.so security.s
 debugfs -w -R "write $BT_AUDIO_VINTF /etc/vintf/manifest/android.hardware.bluetooth.audio.xml" "$TMP_IMAGE" >/dev/null
 debugfs -w -R 'set_inode_field /etc/vintf/manifest/android.hardware.bluetooth.audio.xml mode 0100644' "$TMP_IMAGE" >/dev/null
 debugfs -w -R 'ea_set /etc/vintf/manifest/android.hardware.bluetooth.audio.xml security.selinux u:object_r:vendor_configs_file:s0' "$TMP_IMAGE" >/dev/null
-debugfs -R 'stat /lib64/android.hardware.bluetooth.audio-impl.so' "$TMP_IMAGE" | rg -q 'Type: regular.*Mode:  0644'
-debugfs -R 'stat /etc/vintf/manifest/android.hardware.bluetooth.audio.xml' "$TMP_IMAGE" | rg -q 'Type: regular.*Mode:  0644'
-debugfs -R 'cat /etc/vintf/manifest/android.hardware.bluetooth.audio.xml' "$TMP_IMAGE" | rg -q 'android.hardware.bluetooth.audio'
+debugfs -R 'stat /lib64/android.hardware.bluetooth.audio-impl.so' "$TMP_IMAGE" | grep -Eq 'Type: regular.*Mode:  0644'
+debugfs -R 'stat /etc/vintf/manifest/android.hardware.bluetooth.audio.xml' "$TMP_IMAGE" | grep -Eq 'Type: regular.*Mode:  0644'
+debugfs -R 'cat /etc/vintf/manifest/android.hardware.bluetooth.audio.xml' "$TMP_IMAGE" | grep -Eq 'android.hardware.bluetooth.audio'
 
 mv -f "$TMP_IMAGE" "$OUTPUT_IMAGE"
 trap - EXIT

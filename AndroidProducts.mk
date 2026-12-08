@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_q2q.mk
+    $(LOCAL_DIR)/rr_q2q.mk
 
 COMMON_LUNCH_CHOICES := \
-    lineage_q2q-trunk_staging-userdebug \
-    lineage_q2q-trunk_staging-user
+    rr_q2q-cp2a-userdebug \
+    rr_q2q-cp2a-user

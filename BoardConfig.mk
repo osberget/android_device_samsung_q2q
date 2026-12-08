@@ -7,6 +7,7 @@ include device/samsung/sm8350-common/BoardConfigCommon.mk
 
 # Build standalone recovery image in recovery.img
 BOARD_USES_FULL_RECOVERY_IMAGE := true
+TARGET_RECOVERY_DEFAULT_ROTATION := ROTATION_LEFT
 
 # Device / platform identity confirmed from Samsung's q2q kernel source and
 # the SM-F926B stock vendor_boot image.
@@ -26,23 +27,24 @@ TARGET_CPU_ABI := arm64-v8a
 TARGET_CPU_VARIANT := cortex-a76
 TARGET_CPU_ABI2 :=
 
-# Samsung's stock boot and recovery use header version 3 (DTB/DTBO come from vendor_boot/dtbo).
+# Samsung's stock boot uses header version 3, while recovery uses header version 2 with DTB/DTBO.
 BOARD_BOOT_HEADER_VERSION := 3
 BOARD_MKBOOTIMG_ARGS += --header_version 3
-BOARD_INCLUDE_RECOVERY_DTBO := false
-BOARD_RECOVERY_MKBOOTIMG_ARGS := --header_version 3
+BOARD_INCLUDE_RECOVERY_DTBO := true
+BOARD_RECOVERY_MKBOOTIMG_ARGS := --header_version 2
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_KERNEL_CMDLINE := ignore_loglevel loglevel=8 printk.always_print_kmsg=y rodata=off clk_ignore_unused androidboot.hardware=qcom androidboot.bootdevice=1d84000.ufshc androidboot.memcg=1 lpm_levels.sleep_disabled=1 video=vfb:640x400,bpp=32,memsize=3072000 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket printk.devkmsg=on pcie_ports=compat cpuinfo.chipname=SM8350 panic=4 androidboot.selinux=permissive androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked msm_drm.dsi_display0=ss_dsi_panel_S6E3FAB_AMB623ZF01_HD msm_drm.dsi_display1=ss_dsi_panel_S6E3XA2_AMF755ZE01_QXGA
 # BOARD_KERNEL_SEPARATED_DTBO := true
 
-# Use prebuilt stock kernel extracted from boot.img so it matches vendor_boot.img modules
+# Use recovery kernel from TWRP (no usb_restrict lock in recovery)
 TARGET_KERNEL_VERSION := 5.4
 TARGET_FORCE_PREBUILT_KERNEL := true
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/kernel
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/kernel-recovery
 TARGET_KERNEL_SOURCE := kernel/samsung/q2q
 TARGET_KERNEL_CONFIG := vendor/q2q_eur_openx_defconfig
 TARGET_KERNEL_ARCH := arm64
+TARGET_KERNEL_CLANG_VERSION :=
 
 # Partition sizes: boot/vendor_boot/recovery/DTBO values are from the q2q
 # recovery tree; verify them against the supplied PIT before packaging images.
@@ -94,6 +96,8 @@ BOARD_PREBUILT_VENDORIMAGE := out/target/product/q2q/vendor-audio.img
 BOARD_PREBUILT_VENDOR_BOOTIMAGE := device/samsung/q2q/vendor_boot.img
 BOARD_PREBUILT_BOOTIMAGE := device/samsung/q2q/boot.img
 BOARD_PREBUILT_DTB := device/samsung/q2q/dtb
+BOARD_PREBUILT_DTBIMAGE_DIR := device/samsung/q2q/dtb_dir
+BOARD_PREBUILT_DTBOIMAGE := device/samsung/q2q/dtbo.img
 TARGET_PREBUILT_DTBO := device/samsung/q2q/dtbo.img
 # BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 

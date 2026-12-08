@@ -64,7 +64,7 @@ on post-fs
     mount none /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-ext-policy bind
     mkdir /sys/fs/cgroup/apps 0755 system system
     mkdir /sys/fs/cgroup/system 0755 system system
-    mkdir /metadata/bootlogs 0777 root root
+    mkdir /cache/bootlogs 0777 root root
     mkdir /dev/usb-ffs 0770 shell shell
     mkdir /dev/usb-ffs/adb 0770 shell shell
     mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
@@ -179,14 +179,14 @@ service health-interface-provider /vendor/bin/hw/android.hardware.health@2.1-ser
     interface android.hardware.health@2.1::IHealth default
     interface android.hardware.health@2.0::IHealth default
 
-service boot_dmesg /system/bin/sh -c "/system/bin/dmesg -w > /metadata/bootlogs/dmesg.txt"
+service boot_dmesg /system/bin/sh -c "/system/bin/dmesg -w > /cache/bootlogs/dmesg.txt"
     class core
     user root
     group root
     seclabel u:r:init:s0
     disabled
 
-service boot_logcat /system/bin/logcat -b main,system,crash -f /metadata/bootlogs/logcat.txt -r 20480 -n 3 auditd:S *:I
+service boot_logcat /system/bin/logcat -b main,system,crash -f /cache/bootlogs/logcat.txt -r 20480 -n 3 auditd:S *:I
     class core
     user root
     group root
