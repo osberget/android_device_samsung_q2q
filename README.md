@@ -17,7 +17,7 @@ based on Stock Base F926BXXSJJZH3 A15
 
 What Works
 
-- Boots into LineageOS 24.0 (Android 17)
+- Boots into Resurrected Remix (Android 17)
 - Inner foldable display and outer cover display
 - Wi-Fi, Bluetooth, and mobile data / calls
 - Speaker (maybe, cant test my speakers don't work), microphone, and Bluetooth audio
