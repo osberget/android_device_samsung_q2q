@@ -25,13 +25,8 @@ PRODUCT_BUILD_VBMETA_IMAGE := true
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.sf.lcd_density=420
 
-# Ensure ADB is enabled and accessible without key prompts during bringup
 PRODUCT_SYSTEM_PROPERTIES += \
     persist.vendor.camera.disableCVPDriver=TRUE \
-    persist.sys.usb.config=adb \
-    persist.service.adb.enable=1 \
-    persist.service.debuggable=1 \
-    ro.adb.secure=0 \
     persist.sys.disable_rescue=true \
     ro.treble.enabled=true \
     ro.surface_flinger.max_frame_buffer_acquired_buffers=3 \
@@ -126,6 +121,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/cgroups.json:system/etc/cgroups.json \
     $(LOCAL_PATH)/configs/device_state_configuration.xml:system/etc/devicestate/device_state_configuration.xml \
     $(LOCAL_PATH)/configs/display_layout_configuration.xml:system/etc/displayconfig/display_layout_configuration.xml \
+    $(LOCAL_PATH)/configs/display/display_id_4630947232161729155.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630947232161729155.xml \
+    $(LOCAL_PATH)/configs/idc/sec_e-pen.idc:$(TARGET_COPY_OUT_PRODUCT)/usr/idc/sec_e-pen.idc \
     $(LOCAL_PATH)/configs/vendor_file_contexts:system/etc/q2q_vendor_file_contexts \
     system/core/rootdir/etc/ld.config.txt:system/etc/ld.config.txt \
     $(foreach f,$(wildcard $(LOCAL_PATH)/vndk-30/lib64/*.so),$(f):system/lib64/vndk-30/$(notdir $(f))) \
