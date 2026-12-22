@@ -56,7 +56,8 @@
     <!-- Show Fold lock behavior setting in Settings -> Display -->
     <bool name="config_fold_lock_behavior">true</bool>
 
-    <!-- Default peak refresh rate -->
+    <!-- Default refresh rate (0 = adaptive) and peak refresh rate -->
+    <integer name="config_defaultRefreshRate">0</integer>
     <integer name="config_defaultPeakRefreshRate">120</integer>
 
     <!-- Package responsible for Contextual Search (Circle to Search) -->
