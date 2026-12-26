@@ -89,9 +89,11 @@ TARGET_OTA_ALLOW_NON_AB := true
 
 # VNDK configuration for stock vendor compatibility
 BOARD_VNDK_VERSION := current
+BOARD_SHIPPING_API_LEVEL := 30
+VENDOR_SECURITY_PATCH := 2026-08-05
 
-# Prebuilt vendor image, vendor_boot image, boot image, DTB, and DTBO
-BOARD_PREBUILT_VENDORIMAGE := out/target/product/q2q/vendor-audio.img
+# Prebuilt vendor image commented out to build vendor from source (uncomment to roll back)
+# BOARD_PREBUILT_VENDORIMAGE := out/target/product/q2q/vendor-audio.img
 BOARD_PREBUILT_VENDOR_BOOTIMAGE := device/samsung/q2q/vendor_boot.img
 BOARD_PREBUILT_BOOTIMAGE := device/samsung/q2q/boot.img
 BOARD_PREBUILT_DTB := device/samsung/q2q/dtb

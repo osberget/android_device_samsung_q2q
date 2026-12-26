@@ -26,6 +26,10 @@
         manifest.xml
 -->
 <manifest version="2.0" type="device" target-level="5">
+    <hal format="aidl">
+        <name>android.hardware.light</name>
+        <fqname>ILights/default</fqname>
+    </hal>
     <hal format="hidl">
         <name>android.hardware.health</name>
         <transport>hwbinder</transport>
@@ -106,6 +110,7 @@
         </interface>
         <fqname>@1.0::IBiometricsFace/default</fqname>
     </hal>
+    <!-- Disabled HIDL fingerprint: replaced by AIDL android.hardware.biometrics.fingerprint-service.samsung
     <hal format="hidl">
         <name>android.hardware.biometrics.fingerprint</name>
         <transport>hwbinder</transport>
@@ -116,6 +121,7 @@
         </interface>
         <fqname>@2.1::IBiometricsFingerprint/default</fqname>
     </hal>
+    -->
     <hal format="hidl">
         <name>android.hardware.bluetooth</name>
         <transport>hwbinder</transport>

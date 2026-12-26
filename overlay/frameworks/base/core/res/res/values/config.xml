@@ -10,10 +10,13 @@
     <!-- Maximum number of fingerprints per user -->
     <integer name="config_fingerprintMaxTemplatesPerUser">5</integer>
 
-    <!-- Biometric sensors (ID 0 : TYPE_FINGERPRINT=2 : BIOMETRIC_STRONG=15) -->
+    <!-- Disabled: AIDL android.hardware.biometrics.fingerprint.IFingerprint/default
+         is discovered automatically via VINTF. Defining config_biometric_sensors
+         forces the legacy HIDL HidlToAidlSensorAdapter path.
     <string-array name="config_biometric_sensors" translatable="false">
         <item>0:2:15</item>
     </string-array>
+    -->
 
     <!-- Device states corresponding to the device being folded (CLOSE = 0) -->
     <integer-array name="config_foldedDeviceStates">
@@ -59,6 +62,10 @@
     <!-- Default refresh rate (0 = adaptive) and peak refresh rate -->
     <integer name="config_defaultRefreshRate">0</integer>
     <integer name="config_defaultPeakRefreshRate">120</integer>
+
+    <!-- Prevent OLED low-brightness color tint (gray/brown crush at 0..9/255) -->
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.04</item>
+    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.047058824</item>
 
     <!-- Package responsible for Contextual Search (Circle to Search) -->
     <string name="config_defaultContextualSearchPackageName" translatable="false">com.google.android.googlequicksearchbox</string>

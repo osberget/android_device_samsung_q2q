@@ -35,7 +35,10 @@ on post-fs
     mount none /system/etc/devicestate/device_state_configuration.xml /vendor/etc/devicestate/device_state_configuration.xml bind
     mount none /system/etc/displayconfig/display_layout_configuration.xml /vendor/etc/displayconfig/display_layout_configuration.xml bind
     mount none /system/etc/q2q_vendor_file_contexts /vendor/etc/selinux/vendor_file_contexts bind
-    restart ueventd
+    # Do NOT restart ueventd during post-fs: vendor.spdaemon and vendor.sec_nvm start in
+    # post-fs (init.spdaemon.rc) and create /dev/sec_nvm_sp_keymaster & /dev/cryptoapp via
+    # spcom; restarting ueventd drops those uevents and deadlocks SPU/StrongBox/hwvault/FP.
+    # restart ueventd
     exec - root root -- /system/bin/setfattr -n security.selinux -v u:object_r:sysfs:s0 /sys/bus/usb/devices
     mkdir /odm 0755 root root
     mount tmpfs tmpfs /odm mode=0755,size=64M
@@ -43,14 +46,15 @@ on post-fs
     mkdir /odm/lib/bt 0755 root root
     mkdir /odm/lib64 0755 root root
     mkdir /odm/lib64/bt 0755 root root
-    exec - root root -- /system/bin/sh -c "cp -r /system/etc/q2q_bt_libs32/* /odm/lib/bt/ 2>/dev/null; cp -r /system/etc/q2q_bt_libs/* /odm/lib64/bt/ 2>/dev/null; chmod 0644 /odm/lib/bt/*.so /odm/lib/bt/hw/*.so /odm/lib64/bt/*.so /odm/lib64/bt/hw/*.so; chmod 0755 /odm/lib64/bt/q2q_bt_audio_service_vendor /odm/lib/bt/libq2q_hidl_shim.so; restorecon_recursive /odm"
+    exec - root root -- /system/bin/sh -c "cp -r /system/etc/q2q_bt_libs32/* /odm/lib/bt/ 2>/dev/null; cp -r /system/etc/q2q_bt_libs/* /odm/lib64/bt/ 2>/dev/null; chmod 0755 /odm/lib/bt /odm/lib/bt/hw /odm/lib64/bt /odm/lib64/bt/hw 2>/dev/null; chmod 0644 /odm/lib/bt/*.so /odm/lib/bt/hw/*.so /odm/lib64/bt/*.so /odm/lib64/bt/hw/*.so; chmod 0755 /odm/lib64/bt/q2q_bt_audio_service_vendor /odm/lib/bt/libq2q_hidl_shim.so; restorecon_recursive /odm"
     mount none /odm/lib/bt/hw/audio.bluetooth.default.so /vendor/lib/hw/audio.bluetooth.default.so bind
     mount none /odm/lib64/bt/hw/audio.bluetooth.default.so /vendor/lib64/hw/audio.bluetooth.default.so bind
     mount none /odm/lib64/bt/q2q_bt_audio_service_vendor /system_ext/bin/q2q_bt_audio_service bind
     mount none /system/etc/q2q_bt_audio_manifest.xml /vendor/etc/vintf/manifest/sec_c2_manifest_default0.xml bind
     mkdir /odm/bin 0755 root root
-    exec - root root -- /system/bin/sh -c "cp /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64 /odm/bin/sec-cam-provider-orig 2>/dev/null; cp /system/etc/q2q_camera/q2q_cam_provider_wrapper /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chmod 0755 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chcon u:object_r:hal_camera_default_exec:s0 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null"
+    exec - root root -- /system/bin/sh -c "cp /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64 /odm/bin/sec-cam-provider-orig 2>/dev/null; cp /system/etc/q2q_camera/q2q_cam_provider_wrapper /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; cp /system/etc/q2q_camera/vendor.samsung.hardware.camera.provider@4.0-legacy.so /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so 2>/dev/null; chmod 0755 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chmod 0644 /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so 2>/dev/null; chcon u:object_r:hal_camera_default_exec:s0 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chcon u:object_r:vendor_file:s0 /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so 2>/dev/null"
     mount none /odm/bin/q2q_cam_provider_wrapper /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64 bind
+    mount none /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so /vendor/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so bind
     exec u:r:vendor_modprobe:s0 root root -- /system/bin/sh /system/bin/init.q2q.modules.sh
     mount none /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-base-policy bind
     mount none /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-ext-policy bind
@@ -126,6 +130,29 @@ on property:vendor.all.modules.ready=1
     start cameraserver
     start network_config
     start sim_config
+
+on property:init.svc.cnss-daemon=running
+    start q2q_wlan_loader
+
+on property:sys.boot_completed=1
+    start q2q_wlan_loader
+    start q2q_wifi_restore
+
+service q2q_wlan_loader /system/bin/sh -c "grep -q '^wlan ' /proc/modules || insmod /vendor/lib/modules/qca_cld3_wlan.ko"
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:vendor_modprobe:s0
+
+service q2q_wifi_restore /system/bin/sh /system/bin/init.q2q.wifi.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:su:s0
 
 service spss_disable /system/bin/sh -c "for f in /sys/bus/msm_subsys/devices/subsys*/name; do if grep -q spss \$f; then dir=\$(dirname \$f); echo SYSTEM > \$dir/restart_level; fi; done"
     class early_hal
