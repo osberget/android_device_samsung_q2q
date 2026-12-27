@@ -100,6 +100,7 @@
         </interface>
         <fqname>@6.0::IEffectsFactory/default</fqname>
     </hal>
+    <!-- Disabled: no face unlock HAL present; avoids 1s IVirtualHal/virtual polling loop in system_server
     <hal format="hidl">
         <name>android.hardware.biometrics.face</name>
         <transport>hwbinder</transport>
@@ -110,6 +111,7 @@
         </interface>
         <fqname>@1.0::IBiometricsFace/default</fqname>
     </hal>
+    -->
     <!-- Disabled HIDL fingerprint: replaced by AIDL android.hardware.biometrics.fingerprint-service.samsung
     <hal format="hidl">
         <name>android.hardware.biometrics.fingerprint</name>
@@ -582,6 +584,7 @@
         </interface>
         <fqname>@1.0::ISehDevicesFactory/default</fqname>
     </hal>
+    <!-- Disabled: no face unlock HAL present; avoids 1s IVirtualHal/virtual polling loop in system_server
     <hal format="hidl">
         <name>vendor.samsung.hardware.biometrics.face</name>
         <transport>hwbinder</transport>
@@ -594,6 +597,7 @@
         <fqname>@2.0::ISehBiometricsFace/default</fqname>
         <fqname>@3.0::ISehBiometricsFace/default</fqname>
     </hal>
+    -->
     <hal format="hidl">
         <name>vendor.samsung.hardware.biometrics.fingerprint</name>
         <transport>hwbinder</transport>

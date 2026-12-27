@@ -6,6 +6,10 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
+# Temporary debug: enable early root adb (ro.debuggable=1, ro.adb.secure=0)
+# Remove or comment out before release builds.
+WITH_ADB_INSECURE := true
+
 $(call inherit-product, device/samsung/q2q/device.mk)
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 

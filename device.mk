@@ -118,6 +118,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/init.q2q.vendor_rw.sh:system/bin/init.q2q.vendor_rw.sh \
     $(LOCAL_PATH)/init.q2q.ims.sh:system/bin/init.q2q.ims.sh \
     $(LOCAL_PATH)/init.q2q.wifi.sh:system/bin/init.q2q.wifi.sh \
+    $(LOCAL_PATH)/init.q2q.wifi_mac.sh:system/bin/init.q2q.wifi_mac.sh \
     $(LOCAL_PATH)/sepolicy/30.0.cil:$(TARGET_COPY_OUT_SYSTEM)/etc/selinux/mapping/30.0.cil \
     $(LOCAL_PATH)/sepolicy/30.0.compat.cil:$(TARGET_COPY_OUT_SYSTEM)/etc/selinux/mapping/30.0.compat.cil \
     $(LOCAL_PATH)/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json \
