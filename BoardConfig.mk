@@ -34,7 +34,7 @@ BOARD_INCLUDE_RECOVERY_DTBO := true
 BOARD_RECOVERY_MKBOOTIMG_ARGS := --header_version 2
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_IMAGE_NAME := Image
-BOARD_KERNEL_CMDLINE := ignore_loglevel loglevel=8 printk.always_print_kmsg=y rodata=off clk_ignore_unused androidboot.hardware=qcom androidboot.bootdevice=1d84000.ufshc androidboot.memcg=1 lpm_levels.sleep_disabled=1 video=vfb:640x400,bpp=32,memsize=3072000 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket firmware_class.path=/vendor/firmware_mnt/image printk.devkmsg=on pcie_ports=compat cpuinfo.chipname=SM8350 panic=4 androidboot.selinux=permissive androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked msm_drm.dsi_display0=ss_dsi_panel_S6E3FAB_AMB623ZF01_HD msm_drm.dsi_display1=ss_dsi_panel_S6E3XA2_AMF755ZE01_QXGA
+BOARD_KERNEL_CMDLINE := ignore_loglevel loglevel=8 printk.always_print_kmsg=y rodata=off clk_ignore_unused androidboot.hardware=qcom androidboot.bootdevice=1d84000.ufshc androidboot.memcg=1 lpm_levels.sleep_disabled=1 video=vfb:640x400,bpp=32,memsize=3072000 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket firmware_class.path=/vendor/firmware_mnt/image printk.devkmsg=on pcie_ports=compat cpuinfo.chipname=SM8350 panic=4 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked msm_drm.dsi_display0=ss_dsi_panel_S6E3FAB_AMB623ZF01_HD msm_drm.dsi_display1=ss_dsi_panel_S6E3XA2_AMF755ZE01_QXGA
 # BOARD_KERNEL_SEPARATED_DTBO := true
 
 # Build Linux kernel (5.4.274-qgki) from source using Clang r547379
@@ -59,6 +59,7 @@ TARGET_KERNEL_EXT_MODULES := \
     datarmnet-ext/shs \
     wlan/qcacld-3.0
 TARGET_MODULE_ALIASES := wlan.ko:qca_cld3_wlan.ko
+BUILD_BROKEN_SRC_DIR_RW_ALLOWLIST += $(abspath vendor/qcom/opensource)
 
 # Partition sizes: boot/vendor_boot/recovery/DTBO values are from the q2q
 # recovery tree; verify them against the supplied PIT before packaging images.

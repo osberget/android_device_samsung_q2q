@@ -16,15 +16,21 @@ public class PhhMmTelFeatureProtected extends MmTelFeature {
 	private final static String TAG = "Phh MmTelFeatureProtected";
 	private int slotId;
 	private int capabilities;
+	private int lteCapabilities;
+	private int iwlanCapabilities;
 	public PhhMmTelFeatureProtected(int slotId) {
 		this.slotId = slotId;
 		// Set what we want to support here.
 		// Android will automatically remove capabilities if
 		// something is missing, so setting too many should not
 		// cause errors
-		this.capabilities =
+		this.lteCapabilities =
 			MmTelCapabilities.CAPABILITY_TYPE_VOICE |
 			MmTelCapabilities.CAPABILITY_TYPE_SMS;
+		this.iwlanCapabilities =
+			MmTelCapabilities.CAPABILITY_TYPE_VOICE |
+			MmTelCapabilities.CAPABILITY_TYPE_SMS;
+		this.capabilities = this.lteCapabilities | this.iwlanCapabilities;
 	}
 
 	public void changeEnabledCapabilities(CapabilityChangeRequest capabilityChangeRequest,
@@ -35,9 +41,17 @@ public class PhhMmTelFeatureProtected extends MmTelFeature {
 			capabilityChangeRequest.getCapabilitiesToEnable();
 		toEnable.forEach((pair) -> {
 			int cap = pair.getCapability();
-			Rlog.d(TAG, "Adding " + cap + " to " + pair.getRadioTech());
-			if(pair.getRadioTech() == ImsRegistrationImplBase.REGISTRATION_TECH_LTE) {
-				this.capabilities |= cap;
+			int tech = pair.getRadioTech();
+			Rlog.d(TAG, "Adding " + cap + " to " + tech);
+			if(tech == ImsRegistrationImplBase.REGISTRATION_TECH_LTE) {
+				this.lteCapabilities |= cap;
+			}
+			if(tech == ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN) {
+				this.iwlanCapabilities |= cap;
+			}
+			if(tech == ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN &&
+			   cap == MmTelCapabilities.CAPABILITY_TYPE_VOICE) {
+				onWfcCapabilityChanged(true);
 			}
 		});
 
@@ -45,15 +59,33 @@ public class PhhMmTelFeatureProtected extends MmTelFeature {
 			capabilityChangeRequest.getCapabilitiesToDisable();
 		toDisable.forEach((pair) -> {
 			int cap = pair.getCapability();
-			Rlog.d(TAG, "Removing " + cap + " to " + pair.getRadioTech());
-			if(pair.getRadioTech() == ImsRegistrationImplBase.REGISTRATION_TECH_LTE) {
-				this.capabilities &= ~cap;
+			int tech = pair.getRadioTech();
+			Rlog.d(TAG, "Removing " + cap + " to " + tech);
+			if(tech == ImsRegistrationImplBase.REGISTRATION_TECH_LTE) {
+				this.lteCapabilities &= ~cap;
+			}
+			if(tech == ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN) {
+				this.iwlanCapabilities &= ~cap;
+			}
+			if(tech == ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN &&
+			   cap == MmTelCapabilities.CAPABILITY_TYPE_VOICE) {
+				onWfcCapabilityChanged(false);
 			}
 		});
-		Rlog.d(TAG, "Final capabilities: " + this.capabilities);
+		this.capabilities = this.lteCapabilities | this.iwlanCapabilities;
+		Rlog.d(TAG, "Final capabilities: " + this.capabilities + " (lte=" + this.lteCapabilities + " iwlan=" + this.iwlanCapabilities + ")");
 
 		MmTelFeature.MmTelCapabilities capabilities = new MmTelFeature.MmTelCapabilities();
 		capabilities.addCapabilities(this.capabilities);
 		notifyCapabilitiesStatusChanged(capabilities);
+	}
+
+	protected void republishCapabilities() {
+		MmTelFeature.MmTelCapabilities caps = new MmTelFeature.MmTelCapabilities();
+		caps.addCapabilities(this.capabilities);
+		notifyCapabilitiesStatusChanged(caps);
+	}
+
+	protected void onWfcCapabilityChanged(boolean enabled) {
 	}
 }

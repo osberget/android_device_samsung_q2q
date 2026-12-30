@@ -1,0 +1,25 @@
+# ION access for Adreno EGL / graphics / media / TEE domains on 5.4 kernel
+allow {
+    appdomain
+    audioserver
+    bootanim
+    cameraserver
+    hal_audio_default
+    hal_camera_default
+    hal_gatekeeper_default
+    hal_graphics_allocator_default
+    hal_graphics_composer_default
+    mediacodec
+    mediaextractor
+    mediaserver
+    mediaswcodec
+    mediatranscoding
+    surfaceflinger
+    system_server
+    tee
+    vendor_hal_drm_widevine
+    vendor_hal_keymaster_qti
+} ion_device:chr_file { read open getattr ioctl map };
+
+# SPU mountpoint search
+allow { kernel ueventd } spu_file:dir search;

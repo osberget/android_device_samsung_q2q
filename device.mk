@@ -207,3 +207,14 @@ PRODUCT_SHIPPING_API_LEVEL := 30
 # Sensors multihal HAL built from source (links cleanly against Android 17 libbase)
 PRODUCT_PACKAGES += \
     android.hardware.sensors@2.1-service.multihal
+
+# Audio ACDB calibration files expected by libacdbloader.so at /vendor/etc/audconf/OPEN/
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Bluetooth_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Bluetooth_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/General_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/General_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Global_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Global_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Handset_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Handset_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Hdmi_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Hdmi_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Headset_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Headset_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Speaker_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Speaker_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/workspaceFile.qwsp:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/workspaceFile.qwsp

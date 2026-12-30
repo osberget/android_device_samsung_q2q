@@ -16,13 +16,11 @@
         <item>73</item>
     </string-array>
 
-    <!-- Override sm8350-common: q2q's Camera2 HAL does not expose [60, 60] in
-         aeAvailableTargetFpsRanges (60fps requires Samsung proprietary unihal
-         video mode tags). Forcing 60fps via standard Camera2 triggers CAM-SBI
-         TASK2_FRAME_DROP and SIGABRT in ExtensionModule::SignalRecoveryCondition. -->
+    <!-- Enable 60fps video recording on q2q (backed by Samsung recordingMinFps/MaxFps
+         session parameter injection in libcameraservice). -->
     <string-array name="config_additionalVideoConfigurations">
-        <item>0</item> <item>sd|hd|fhd|uhd</item> <item>-60</item>
-        <item>1</item> <item>sd|hd|fhd|uhd</item> <item>-60</item>
-        <item>3</item> <item>sd|hd|fhd|uhd</item> <item>-60</item>
+        <item>0</item> <item>sd|hd|fhd|uhd</item> <item>60</item>
+        <item>1</item> <item>sd|hd|fhd</item> <item>60</item>
+        <item>3</item> <item>sd|hd|fhd</item> <item>60</item>
     </string-array>
 </resources>

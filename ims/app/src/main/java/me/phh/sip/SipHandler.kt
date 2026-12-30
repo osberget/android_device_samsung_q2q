@@ -96,6 +96,7 @@ class SipHandler(
         else -> false
     }
     val forceSmsc = when(mcc + mnc) {
+        "242015" -> "4796630001" // Happybytes (Telenor Norway)
         "450006" -> "821080010585" // LG U+
         else -> null
     }
@@ -139,6 +140,8 @@ class SipHandler(
     lateinit var ipsecSettings: SipIpsecSettings
 
     lateinit private var network: Network
+    var isWifi: Boolean = false
+    private var customLinkProperties: LinkProperties? = null
 
     lateinit private var plainSocket: SipConnection
     lateinit private var socket: SipConnection
@@ -236,10 +239,15 @@ class SipHandler(
     var abandonnedBecauseOfNoPcscf = false
     fun connect() {
         abandonnedBecauseOfNoPcscf = false
-        Rlog.d(TAG, "Trying to connect to SIP server")
-        val lp = connectivityManager.getLinkProperties(network)
+        Rlog.d(TAG, "Trying to connect to SIP server (isWifi=$isWifi)")
+        val lp = customLinkProperties ?: connectivityManager.getLinkProperties(network)
         Rlog.d(TAG, "Got link properties $lp")
-        val pcscfs = (lp!!.javaClass.getMethod("getPcscfServers").invoke(lp) as List<*>).sortedBy { if(it is Inet6Address) 0 else 1 }
+        if (lp == null) {
+            Rlog.w(TAG, "LinkProperties is null for $network, waiting for onLinkPropertiesChanged")
+            abandonnedBecauseOfNoPcscf = true
+            return
+        }
+        val pcscfs = (lp.javaClass.getMethod("getPcscfServers").invoke(lp) as List<*>).sortedBy { if(it is Inet6Address) 0 else 1 }
         val pcscf = if (pcscfs.isNotEmpty()) {
             pcscfs[0] as InetAddress
         } else {
@@ -477,7 +485,7 @@ class SipHandler(
                 .build()
         else
             NetworkRequest.Builder()
-            //.addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+            .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
             //.addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             //.setNetworkSpecifier(subId.toString())
             .addCapability(NetworkCapabilities.NET_CAPABILITY_IMS)
@@ -515,7 +523,14 @@ class SipHandler(
                     val pcscfs = linkProperties!!.javaClass.getMethod("getPcscfServers").invoke(linkProperties) as List<*>
                     Rlog.d(TAG, "Got pcscfs $pcscfs")
                     if(pcscfs.isNotEmpty() && abandonnedBecauseOfNoPcscf) {
-                        connect()
+                        thread {
+                            try {
+                                connect()
+                            } catch (t: Throwable) {
+                                Rlog.e(TAG, "IMS SIP connect retry failed", t)
+                                imsFailureCallback?.invoke()
+                            }
+                        }
                     }
                 }
 
@@ -524,8 +539,13 @@ class SipHandler(
                     if (!this@SipHandler::network.isInitialized) {
                         network = _network
                         thread {
-                            Thread.sleep(4000)
-                            connect()
+                            try {
+                                Thread.sleep(4000)
+                                connect()
+                            } catch (t: Throwable) {
+                                Rlog.e(TAG, "IMS SIP connect failed", t)
+                                imsFailureCallback?.invoke()
+                            }
                         }
                     } else {
                         Rlog.d(TAG, "... don't try anything")
@@ -544,14 +564,46 @@ class SipHandler(
         register(expires = 0)
     }
 
+    /** VoWiFi: bind this SipHandler directly to an ePDG IPsec tunnel Network + LinkProperties. */
+    fun connectOverWifi(epdgNetwork: Network, lp: LinkProperties) {
+        isWifi = true
+        network = epdgNetwork
+        customLinkProperties = lp
+        thread {
+            var lastError: Throwable? = null
+            for (attempt in 1..5) {
+                if (deregistering) return@thread
+                try {
+                    if (attempt > 1) {
+                        val delayMs = attempt * 500L
+                        Rlog.w(TAG, "Retrying VoWiFi SIP connect (attempt $attempt/5) in ${delayMs}ms")
+                        Thread.sleep(delayMs)
+                        if (deregistering) return@thread
+                    }
+                    connect()
+                    return@thread
+                } catch (t: Throwable) {
+                    if (deregistering) return@thread
+                    lastError = t
+                    Rlog.w(TAG, "VoWiFi SIP connect attempt $attempt/5 failed: ${t.message}")
+                }
+            }
+            if (deregistering) return@thread
+            Rlog.e(TAG, "VoWiFi SIP connect failed after 5 attempts", lastError)
+            imsFailureCallback?.invoke()
+        }
+    }
+
     /** Emergency instance: close sockets and release the EIMS network request. */
     fun shutdown() {
+        deregistering = true
+        imsReady = false
         try { socket.close() } catch (t: Throwable) {}
         try { serverSocket.serverSocket.close() } catch (t: Throwable) {}
         try { serverSocketUdp.socket.close() } catch (t: Throwable) {}
         networkCallback?.let { try { connectivityManager.unregisterNetworkCallback(it) } catch (t: Throwable) {} }
         networkCallback = null
-        Rlog.d(TAG, "SipHandler shut down (emergency=$emergency)")
+        Rlog.d(TAG, "SipHandler shut down (emergency=$emergency, isWifi=$isWifi)")
     }
 
     fun updateCommonHeaders(socket: SipConnection) {
@@ -586,6 +638,9 @@ class SipHandler(
     // MCC + MNC + TAC (4 hex) + ECI (7 hex); falls back to a fixed value if there's no LTE cell.
     @SuppressLint("MissingPermission")
     fun accessNetworkInfo(cells: List<CellInfo>? = null): String {
+        if (isWifi) {
+            return "IEEE-802.11;i-wlan-node-id=000000000000"
+        }
         val cellInfoList = cells ?: (ctxt.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).getAllCellInfo()
         val servingLte = cellInfoList.filterIsInstance<CellInfoLte>().firstOrNull { it.isRegistered }
         return servingLte?.cellIdentity?.let { id ->
@@ -735,7 +790,7 @@ class SipHandler(
                     Proxy-Require: sec-agree
                     Allow: INVITE, ACK, CANCEL, BYE, UPDATE, REFER, NOTIFY, INFO, MESSAGE, PRACK, OPTIONS
                     Accept: application/reginfo+xml
-                    P-Access-Network-Info: 3GPP-E-UTRAN-FDD;utran-cell-id-3gpp=20810b8c49752501
+                    P-Access-Network-Info: ${accessNetworkInfo()}
                     """.toSipHeadersMap()
             )
         if (!imsReady) {
@@ -945,9 +1000,23 @@ a=sendrecv
 
             // DANGER: Don't open the mic before the user acknowledged opening the call!
 
-            val minBufferSize = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val rawMinBufferSize = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val minBufferSize = if (rawMinBufferSize > 0) rawMinBufferSize else (rate / 50) * 2 * 4
             // VOICE_COMMUNICATION gets the platform's echo cancellation / gain for calls.
-            val audioRecord = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBufferSize)
+            var audioRecord: AudioRecord? = null
+            for (attempt in 1..5) {
+                val candidate = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBufferSize)
+                if (candidate.state == AudioRecord.STATE_INITIALIZED) {
+                    audioRecord = candidate
+                    break
+                }
+                candidate.release()
+                if (attempt < 5) Thread.sleep(500)
+            }
+            if (audioRecord == null) {
+                Rlog.e("PHH-SIP", "Failed to initialize AudioRecord after 5 attempts (rate=$rate, buf=$minBufferSize)")
+                return@thread
+            }
 
             audioRecord.startRecording()
 
@@ -1543,12 +1612,26 @@ a=sendrecv
             val call = currentCall!!
             val wb = call.wideband
             val rate = call.sampleRate
-            val minBufferSize = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val rawMinBufferSize = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            val minBufferSize = if (rawMinBufferSize > 0) rawMinBufferSize else (rate / 50) * 2 * 4
             // LTE delivers RTP in bursts (several packets, then ~40-60 ms of nothing); with only
             // minBufferSize the track underruns between bursts. Keep ~200 ms of headroom and
             // start with ~100 ms of silence so there's something to play while the first burst lands.
             val bufferSize = maxOf(minBufferSize * 4, rate * 2 / 5)
-            val audioTrack = AudioTrack(AudioManager.STREAM_VOICE_CALL, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize, AudioTrack.MODE_STREAM)
+            var audioTrack: AudioTrack? = null
+            for (attempt in 1..5) {
+                val candidate = AudioTrack(AudioManager.STREAM_VOICE_CALL, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize, AudioTrack.MODE_STREAM)
+                if (candidate.state == AudioTrack.STATE_INITIALIZED) {
+                    audioTrack = candidate
+                    break
+                }
+                candidate.release()
+                if (attempt < 5) Thread.sleep(500)
+            }
+            if (audioTrack == null) {
+                Rlog.e(TAG, "Failed to initialize AudioTrack after 5 attempts (rate=$rate, buf=$bufferSize)")
+                return@thread
+            }
             audioTrack.write(ByteArray(rate * 2 / 10), 0, rate * 2 / 10)
             audioTrack.play()
 
@@ -2014,13 +2097,15 @@ P-Access-Network-Info: ${accessNetworkInfo()}
             }
 
         // smsc
-        val data = SipSmsEncodeSms(ref.toByte(), if(smsc == null) "" else "+$smsc", pdu)
+        val data = SipSmsEncodeSms(ref.toByte(), smsc?.let { "+$it" }, pdu)
         Rlog.d(TAG, "sending sms ${data.toHex()} to smsc $smsc")
         val dest =
             if(smscIdentity != null)
                 "sip:$smscIdentity"
-            else
+            else if(smsc != null)
                 "sip:+$smsc@$realm"
+            else
+                "sip:$realm"
 
         // "sip:ipsmgw.lte-lguplus.co.kr",
         val msg =
