@@ -1,8 +1,6 @@
 on early-init
     loglevel 7
     write /proc/sys/kernel/printk "7 7 7 7"
-    write /dev/kmsg "=== INIT SECOND STAGE STARTED SUCCESSFULLY ==="
-    write /metadata/boot_kmsg.txt "=== STAGE 2 INIT STARTED ===\n"
     write /sys/module/subsystem_restart/parameters/disable_restart_work 2559098349
     write /sys/module/msm_subsystem_restart/parameters/disable_restart_work 2559098349
     setprop sys.usb.configfs 1
@@ -51,10 +49,6 @@ on post-fs
 on boot
     exec u:r:su:s0 root root -- /system/bin/ip link set rmnet_ipa0 up
     exec u:r:init:s0 root root -- /system/bin/sh /system/bin/init.q2q.usb.sh
-    # Temporary debug: force early adb during bootanimation on clean /data
-    setprop persist.sys.usb.config adb
-    setprop sys.usb.config adb
-    start adbd
     # Disable SPSS watchdog reboot loop for all subsys nodes
     write /sys/bus/msm_subsys/devices/subsys0/restart_level "SYSTEM"
     write /sys/bus/msm_subsys/devices/subsys1/restart_level "SYSTEM"
