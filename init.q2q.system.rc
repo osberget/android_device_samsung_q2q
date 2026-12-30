@@ -181,16 +181,6 @@ service q2q_storage_repair /system/bin/sh /system/bin/init.q2q.storage.sh
 # so audio.bluetooth.default.so and android.hardware.bluetooth.audio-impl.so share
 # libbluetooth_audio_session_aidl.so state.
 
-service display-allocator-provider /vendor/bin/hw/vendor.qti.hardware.display.allocator-service
-    class hal animation
-    user system
-    group graphics drmrpc
-    capabilities SYS_NICE
-    onrestart restart surfaceflinger
-    interface android.hardware.graphics.allocator@4.0::IAllocator default
-    interface android.hardware.graphics.allocator@3.0::IAllocator default
-    interface android.hardware.graphics.allocator@2.0::IAllocator default
-
 service display-composer-provider /vendor/bin/hw/vendor.qti.hardware.display.composer-service
     class hal animation
     user system
