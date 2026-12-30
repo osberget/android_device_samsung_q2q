@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Enable the platform VoLTE path so the configured MMTEL IMS service is instantiated. -->
+    <!-- Enable the platform VoLTE and WFC paths so the configured MMTEL IMS service is instantiated. -->
     <bool name="config_device_volte_available">true</bool>
+    <bool name="config_device_wfc_ims_available">true</bool>
 </resources>

@@ -14,6 +14,7 @@ import android.telephony.ims.ImsStreamMediaProfile
 import android.telephony.ims.feature.ImsFeature
 import android.telephony.ims.stub.ImsCallSessionImplBase
 import android.telephony.ims.stub.ImsMultiEndpointImplBase
+import android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN
 import android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_LTE
 import android.telephony.ims.stub.ImsSmsImplBase
 import android.telephony.ims.stub.ImsUtImplBase
@@ -33,7 +34,17 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
 
     val imsSms = PhhImsSms(slotId)
     lateinit var sipHandler: SipHandler
+    @Volatile private var wifiSipHandler: SipHandler? = null
+    @Volatile private var epdgManager: EpdgManager? = null
+    @Volatile private var wfcEnabled: Boolean = false
+    @Volatile private var lteRegistered: Boolean = false
+    @Volatile private var wifiRegistered: Boolean = false
     private var subscriptionsListener: SubscriptionManager.OnSubscriptionsChangedListener? = null
+
+    private fun activeSip(): SipHandler {
+        val w = wifiSipHandler
+        return if (wifiRegistered && w != null) w else sipHandler
+    }
 
     override fun createCallProfile(callSessionType: Int, callType: Int): ImsCallProfile {
         Rlog.d(TAG, "$slotId createCallProfile $callSessionType $callType")
@@ -67,15 +78,16 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
             }
 
             override fun start(callee: String, profile: ImsCallProfile) {
-                Rlog.d(TAG, "Starting call with $callee profile $profile")
+                Rlog.d(TAG, "Starting call with $callee profile $profile (wifi=$wifiRegistered)")
                 activeCallListener = mListener
                 setAudioHandlerAndroid()
-                sipHandler.onCallConnected = {
+                val active = activeSip()
+                active.onCallConnected = {
                     Rlog.d(TAG, "Outgoing call connected")
                     mListener.callSessionInitiated(profile)
                     setAudioHandlerAndroid()
                 }
-                sipHandler.call(callee)
+                active.call(callee)
             }
 
             override fun getState(): Int {
@@ -93,17 +105,17 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
 
             override fun terminate(reason: Int) {
                 Rlog.d(TAG, "Terminating call with reason $reason")
-                sipHandler.hangupOutgoingCall()
+                activeSip().hangupOutgoingCall()
                 mListener.callSessionTerminated(ImsReasonInfo(ImsReasonInfo.CODE_USER_TERMINATED, 0, "Kikoo"))
             }
 
             override fun sendDtmf(c: Char, result: android.os.Message?) {
-                sipHandler.sendDtmf(c)
+                activeSip().sendDtmf(c)
                 result?.sendToTarget()
             }
 
             override fun startDtmf(c: Char) {
-                sipHandler.sendDtmf(c)
+                activeSip().sendDtmf(c)
             }
 
             override fun stopDtmf() {
@@ -154,8 +166,9 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
             ?.firstOrNull { it.simSlotIndex == slotId }
         val telephonyManager = imsService.getSystemService(TelephonyManager::class.java)
         val simReady = subscription?.let {
-            telephonyManager.createForSubscriptionId(it.subscriptionId).simState ==
-                TelephonyManager.SIM_STATE_READY
+            val subTm = telephonyManager.createForSubscriptionId(it.subscriptionId)
+            subTm.simState == TelephonyManager.SIM_STATE_READY &&
+                (subTm.simOperator?.length ?: 0) >= 5
         } == true
         if (!simReady) {
             Rlog.d(TAG, "$slotId SIM is not ready; deferring IMS setup")
@@ -177,16 +190,38 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
 
         // call onRegistering first and call onRegistered after SIP registration.
         sipHandler = SipHandler(imsService, slotId = slotId)
-        sipHandler.imsFailureCallback = { imsService.getRegistration(slotId).onDeregistered(null) }
+        sipHandler.imsFailureCallback = {
+            lteRegistered = false
+            if (!wifiRegistered) {
+                imsService.getRegistration(slotId).onDeregistered(null)
+            }
+        }
         sipHandler.imsReadyCallback = {
-            imsService.getRegistration(slotId).onRegistered(REGISTRATION_TECH_LTE)
+            lteRegistered = true
+            if (!wifiRegistered) {
+                imsSms.sipHandler = sipHandler
+                imsService.getRegistration(slotId).onRegistered(REGISTRATION_TECH_LTE)
+                republishCapabilities()
+            }
         }
         imsSms.sipHandler = sipHandler
-        sipHandler.onSmsReceived = imsSms::onSmsReceived
-        sipHandler.onSmsStatusReportReceived = imsSms::onSmsStatusReportReceived
+        wireCallAndSmsCallbacks(sipHandler)
+
+        setAudioHandlerAndroid()
+        imsService.getRegistration(slotId).onRegistering(REGISTRATION_TECH_LTE)
+        sipHandler.getVolteNetwork()
+
+        if (wfcEnabled) {
+            startEpdgLocked()
+        }
+    }
+
+    private fun wireCallAndSmsCallbacks(handler: SipHandler) {
+        handler.onSmsReceived = imsSms::onSmsReceived
+        handler.onSmsStatusReportReceived = imsSms::onSmsStatusReportReceived
 
         var callListener: ImsCallSessionListener? = null
-        sipHandler.onIncomingCall = { handle: Object, from: String, extras: Map<String, String> -> 
+        handler.onIncomingCall = { handle: Object, from: String, extras: Map<String, String> ->
             val callProfile = ImsCallProfile(ImsCallProfile.SERVICE_TYPE_NORMAL, ImsCallProfile.CALL_TYPE_VOICE,
                 Bundle(),
                 ImsStreamMediaProfile(
@@ -243,7 +278,7 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
 
                 override fun accept(callType: Int, profile: ImsStreamMediaProfile) {
                     Rlog.d(TAG, "Accepting call with profile $profile")
-                    sipHandler.acceptCall()
+                    handler.acceptCall()
                     mState = State.ESTABLISHED
                     callListener?.callSessionInitiated(callProfile)
                     setAudioHandlerAndroid()
@@ -254,21 +289,21 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
                 }
 
                 override fun reject(reason: Int) {
-                    sipHandler.rejectCall()
+                    handler.rejectCall()
                     Rlog.d(TAG, "Rejecting call $reason")
                 }
 
                 override fun terminate(reason: Int) {
-                    sipHandler.terminateCall()
+                    handler.terminateCall()
                     Rlog.d(TAG, "Terminating call")
                 }
                 override fun sendDtmf(c: Char, result: android.os.Message?) {
-                    sipHandler.sendDtmf(c)
+                    handler.sendDtmf(c)
                     result?.sendToTarget()
                 }
 
                 override fun startDtmf(c: Char) {
-                    sipHandler.sendDtmf(c)
+                    handler.sendDtmf(c)
                 }
 
                 override fun stopDtmf() {
@@ -279,15 +314,15 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
             // Mark it VoIP-audio before it's answered, so Telecom never enters MODE_IN_CALL
             setAudioHandlerAndroid()
         }
-        sipHandler.onCancelledCall = { param: Object, s: String, map: Map<String, String> ->
+        handler.onCancelledCall = { param: Object, s: String, map: Map<String, String> ->
             Rlog.d(TAG, "Cancelling call")
-            val callListener = activeCallListener ?: callListener
+            val listener = activeCallListener ?: callListener
             val statusCode = map["statusCode"]?.toInt() ?: -1
             if (statusCode >= 400) {
                 val statusMessage = map["statusString"] ?: "Kikoo"
-                callListener?.callSessionTerminated(ImsReasonInfo(ImsReasonInfo.CODE_NETWORK_REJECT, 0, statusMessage))
+                listener?.callSessionTerminated(ImsReasonInfo(ImsReasonInfo.CODE_NETWORK_REJECT, 0, statusMessage))
             } else {
-                callListener?.callSessionTerminated(
+                listener?.callSessionTerminated(
                     ImsReasonInfo(
                         ImsReasonInfo.CODE_USER_TERMINATED_BY_REMOTE,
                         0,
@@ -296,15 +331,107 @@ class PhhMmTelFeature(val slotId: Int) : PhhMmTelFeatureProtected(slotId) {
                 )
             }
         }
+    }
 
-        setAudioHandlerAndroid()
-        imsService.getRegistration(slotId).onRegistering(REGISTRATION_TECH_LTE)
-        sipHandler.getVolteNetwork()
+    @Synchronized
+    override fun onWfcCapabilityChanged(enabled: Boolean) {
+        Rlog.i(TAG, "slot=$slotId onWfcCapabilityChanged enabled=$enabled")
+        wfcEnabled = enabled
+        if (enabled) {
+            startEpdgLocked()
+        } else {
+            stopEpdgLocked("WFC disabled")
+        }
+    }
+
+    private fun startEpdgLocked() {
+        if (epdgManager != null) return
+        val imsService = PhhImsService.Companion.instance ?: return
+        Rlog.i(TAG, "slot=$slotId starting EpdgManager for VoWiFi")
+        epdgManager = EpdgManager(
+            ctxt = imsService,
+            slotId = slotId,
+            onTunnelReady = { net, lp ->
+                Rlog.i(TAG, "slot=$slotId ePDG tunnel ready, starting VoWiFi SIP")
+                synchronized(this@PhhMmTelFeature) {
+                    wifiSipHandler?.shutdown()
+                    val ws = SipHandler(imsService, slotId = slotId)
+                    wifiSipHandler = ws
+                    ws.imsReadyCallback = {
+                        synchronized(this@PhhMmTelFeature) {
+                            if (wifiSipHandler !== ws) {
+                                Rlog.d(TAG, "slot=$slotId ignoring stale VoWiFi SIP ready callback")
+                                return@synchronized
+                            }
+                            Rlog.i(TAG, "slot=$slotId VoWiFi SIP registered (IWLAN)!")
+                            wifiRegistered = true
+                            imsSms.sipHandler = ws
+                            imsService.getRegistration(slotId).onRegistered(REGISTRATION_TECH_IWLAN)
+                            republishCapabilities()
+                        }
+                    }
+                    ws.imsFailureCallback = {
+                        synchronized(this@PhhMmTelFeature) {
+                            if (wifiSipHandler !== ws) {
+                                Rlog.d(TAG, "slot=$slotId ignoring stale VoWiFi SIP failure callback")
+                                return@synchronized
+                            }
+                            Rlog.w(TAG, "slot=$slotId VoWiFi SIP registration failed")
+                            fallbackToLteIfAvailable()
+                        }
+                    }
+                    wireCallAndSmsCallbacks(ws)
+                    ws.connectOverWifi(net, lp)
+                }
+            },
+            onTunnelClosed = { reason ->
+                Rlog.i(TAG, "slot=$slotId ePDG tunnel closed: $reason")
+                synchronized(this@PhhMmTelFeature) {
+                    wifiSipHandler?.shutdown()
+                    wifiSipHandler = null
+                    fallbackToLteIfAvailable()
+                }
+            }
+        ).also { it.start() }
+    }
+
+    private fun stopEpdgLocked(reason: String) {
+        epdgManager?.stop()
+        epdgManager = null
+        wifiSipHandler?.shutdown()
+        wifiSipHandler = null
+        Rlog.i(TAG, "slot=$slotId stopped EpdgManager: $reason")
+        fallbackToLteIfAvailable()
+    }
+
+    private fun fallbackToLteIfAvailable() {
+        val wasWifi = wifiRegistered
+        wifiRegistered = false
+        val imsService = PhhImsService.Companion.instance ?: return
+        if (wasWifi) {
+            if (lteRegistered && this::sipHandler.isInitialized) {
+                imsSms.sipHandler = sipHandler
+                imsService.getRegistration(slotId).onRegistered(REGISTRATION_TECH_LTE)
+                republishCapabilities()
+            } else {
+                imsService.getRegistration(slotId).onDeregistered(null)
+            }
+        }
     }
 
     fun registerIfReady() {
-        if (this::sipHandler.isInitialized) sipHandler.register()
-        else startSipWhenSubscriptionIsReady()
+        if (wifiRegistered && wifiSipHandler != null) {
+            try { wifiSipHandler?.register() } catch (t: Throwable) {
+                Rlog.w(TAG, "slot=$slotId VoWiFi re-register failed: ${t.message}")
+            }
+        }
+        if (this::sipHandler.isInitialized) {
+            try { sipHandler.register() } catch (t: Throwable) {
+                Rlog.w(TAG, "slot=$slotId LTE re-register failed: ${t.message}")
+            }
+        } else {
+            startSipWhenSubscriptionIsReady()
+        }
     }
 
     // Call audio is ours (RTP on the AP), not the modem's: with AUDIO_HANDLER_ANDROID telephony

@@ -7,14 +7,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
 RR_MAINTAINER := Osberget
-WITH_DUCK_RKP := true
 
 $(call inherit-product, device/samsung/q2q/device.mk)
 $(call inherit-product, vendor/rr/config/common_full_phone.mk)
-
-PRODUCT_PACKAGES += \
-    rr-rkp-v1 \
-    init.rr-rkp-v1.rc
 
 PRODUCT_NAME := rr_q2q
 PRODUCT_DEVICE := q2q

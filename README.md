@@ -1,8 +1,8 @@
 Samsung Galaxy Z Fold3 5G SM-F926B q2q
 
-Resurrected Remix (Android 17) device tree for the European Samsung Galaxy Z Fold3 5G SM-F926B.
+LineageOS 24.0 (Android 17) device tree for the European Samsung Galaxy Z Fold3 5G SM-F926B.
 
-This device tree runs Resurrected Remix on top of the stock Android 15 (F926BXXSJJZH3) vendor partition using a patched stock vendor_boot.img. (you can find it in releases)
+This device tree runs LineageOS 24.0 on top of the stock Android 15 (F926BXXSJJZH3) vendor partition using a patched stock vendor_boot.img. (you can find it in releases)
 
 
 
@@ -17,7 +17,7 @@ based on Stock Base F926BXXSJJZH3 A15
 
 What Works
 
-- Boots into Resurrected Remix (Android 17)
+- Boots into LineageOS 24.0 (Android 17)
 - Inner foldable display and outer cover display
 - Wi-Fi, Bluetooth, and mobile data / calls
 - Speaker (maybe, cant test my speakers don't work), microphone, and Bluetooth audio
@@ -26,7 +26,7 @@ What Works
 
    Credits
 
-- [Resurrected Remix](https://resurrectedremix.com/)
+- [LineageOS](https://lineageos.org)
 
 - Reference: 
 - TWRP device tree: https://gitlab.com/azkali-samsung/q2q/twrp/android_device_samsung_q2q

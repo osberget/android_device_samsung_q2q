@@ -34,17 +34,32 @@ BOARD_INCLUDE_RECOVERY_DTBO := true
 BOARD_RECOVERY_MKBOOTIMG_ARGS := --header_version 2
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_IMAGE_NAME := Image
-BOARD_KERNEL_CMDLINE := ignore_loglevel loglevel=8 printk.always_print_kmsg=y rodata=off clk_ignore_unused androidboot.hardware=qcom androidboot.bootdevice=1d84000.ufshc androidboot.memcg=1 lpm_levels.sleep_disabled=1 video=vfb:640x400,bpp=32,memsize=3072000 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket printk.devkmsg=on pcie_ports=compat cpuinfo.chipname=SM8350 panic=4 androidboot.selinux=permissive androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked msm_drm.dsi_display0=ss_dsi_panel_S6E3FAB_AMB623ZF01_HD msm_drm.dsi_display1=ss_dsi_panel_S6E3XA2_AMF755ZE01_QXGA
+BOARD_KERNEL_CMDLINE := ignore_loglevel loglevel=8 printk.always_print_kmsg=y rodata=off clk_ignore_unused androidboot.hardware=qcom androidboot.bootdevice=1d84000.ufshc androidboot.memcg=1 lpm_levels.sleep_disabled=1 video=vfb:640x400,bpp=32,memsize=3072000 msm_rtb.filter=0x237 service_locator.enable=1 androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket firmware_class.path=/vendor/firmware_mnt/image printk.devkmsg=on pcie_ports=compat cpuinfo.chipname=SM8350 panic=4 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked msm_drm.dsi_display0=ss_dsi_panel_S6E3FAB_AMB623ZF01_HD msm_drm.dsi_display1=ss_dsi_panel_S6E3XA2_AMF755ZE01_QXGA
 # BOARD_KERNEL_SEPARATED_DTBO := true
 
-# Use recovery kernel from TWRP (no usb_restrict lock in recovery)
+# Build Linux kernel (5.4.274-qgki) from source using Clang r547379
+# Rollback: restore TARGET_FORCE_PREBUILT_KERNEL := true, TARGET_PREBUILT_KERNEL, and BOARD_PREBUILT_BOOTIMAGE
 TARGET_KERNEL_VERSION := 5.4
-TARGET_FORCE_PREBUILT_KERNEL := true
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/kernel-recovery
+# Unset TARGET_FORCE_PREBUILT_KERNEL (kernel.mk checks non-empty, not == true)
+# TARGET_FORCE_PREBUILT_KERNEL := true
+# TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/kernel-recovery
 TARGET_KERNEL_SOURCE := kernel/samsung/q2q
-TARGET_KERNEL_CONFIG := vendor/q2q_eur_openx_defconfig
+TARGET_KERNEL_CONFIG := vendor/q2q_eur_openx_defconfig vendor/q2q_lineage.config
 TARGET_KERNEL_ARCH := arm64
-TARGET_KERNEL_CLANG_VERSION :=
+TARGET_KERNEL_CLANG_VERSION := r547379
+KERNEL_LTO := none
+TARGET_KERNEL_ADDITIONAL_FLAGS := KCFLAGS="-Wno-strict-prototypes -Wno-deprecated-non-prototype -Wno-implicit-int"
+
+# External kernel modules (datarmnet + qca_cld3_wlan)
+# wlan/qcacld-3.0 builds wlan.ko with MODNAME=wlan and -DWLAN_OPEN_SOURCE (see its Makefile)
+TARGET_KERNEL_EXT_MODULE_ROOT := vendor/qcom/opensource
+TARGET_KERNEL_EXT_MODULES := \
+    datarmnet/core \
+    datarmnet-ext/offload \
+    datarmnet-ext/shs \
+    wlan/qcacld-3.0
+TARGET_MODULE_ALIASES := wlan.ko:qca_cld3_wlan.ko
+BUILD_BROKEN_SRC_DIR_RW_ALLOWLIST += $(abspath vendor/qcom/opensource)
 
 # Partition sizes: boot/vendor_boot/recovery/DTBO values are from the q2q
 # recovery tree; verify them against the supplied PIT before packaging images.
@@ -90,14 +105,15 @@ TARGET_OTA_ALLOW_NON_AB := true
 
 # VNDK configuration for stock vendor compatibility
 BOARD_VNDK_VERSION := current
+BOARD_SHIPPING_API_LEVEL := 30
+VENDOR_SECURITY_PATCH := 2026-08-05
 
-# Prebuilt vendor image, vendor_boot image, boot image, DTB, and DTBO
-BOARD_PREBUILT_VENDORIMAGE := out/target/product/q2q/vendor-audio.img
+# Prebuilt vendor image commented out to build vendor from source (uncomment to roll back)
+# BOARD_PREBUILT_VENDORIMAGE := out/target/product/q2q/vendor-audio.img
 BOARD_PREBUILT_VENDOR_BOOTIMAGE := device/samsung/q2q/vendor_boot.img
-BOARD_PREBUILT_BOOTIMAGE := device/samsung/q2q/boot.img
+# Prebuilt boot.img disabled to package source-built kernel (uncomment to roll back)
+# BOARD_PREBUILT_BOOTIMAGE := device/samsung/q2q/boot.img
 BOARD_PREBUILT_DTB := device/samsung/q2q/dtb
-BOARD_PREBUILT_DTBIMAGE_DIR := device/samsung/q2q/dtb_dir
-BOARD_PREBUILT_DTBOIMAGE := device/samsung/q2q/dtbo.img
 TARGET_PREBUILT_DTBO := device/samsung/q2q/dtbo.img
 # BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 

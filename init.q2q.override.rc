@@ -22,6 +22,10 @@ service sec-camera-provider-4-0 /vendor/bin/hw/vendor.samsung.hardware.camera.pr
     override
     class hal
     user system
+    group audio camera input drmrpc system media_rw sdcard_rw media vendor_secdir
+    ioprio rt 4
+    capabilities SYS_NICE
+    task_profiles HighPerformance CameraServiceCapacity
 
 service ril-daemon /vendor/bin/hw/rild
     override
@@ -59,8 +63,10 @@ service samsung-software-media-c2-hal-1-0 /vendor/bin/hw/samsung.software.media.
 
 service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-service
     override
-    disabled
+    class hal
     user mediacodec
+    group mediadrm camera drmrpc system
+    ioprio rt 4
 
 service hermesd /vendor/bin/hermesd /data/vendor/gatekeeper
     override
@@ -69,7 +75,6 @@ service hermesd /vendor/bin/hermesd /data/vendor/gatekeeper
     socket hermes_secnvm stream 660 system system
     group system 5678
     capabilities WAKE_ALARM
-    seclabel u:r:su:s0
 
 service vendor.fkeymaster-default /vendor/bin/vendor.samsung.hardware.security.fkeymaster-service
     override

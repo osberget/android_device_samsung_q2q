@@ -114,13 +114,13 @@ fun ByteArray.SipSmsDecode(): SipSms? {
 fun SipSmsEncodeSms(ref: Byte, smsc: String?, pdu: ByteArray): ByteArray {
     /* get smsc BCD representation first to compute encoded length */
     val smscBcd =
-        if (smsc == null) {
+        if (smsc.isNullOrEmpty()) {
             ByteArray(0)
         } else {
             PhoneNumberUtils.numberToCalledPartyBCD(
                 smsc,
                 PhoneNumberUtils.BCD_EXTENDED_TYPE_CALLED_PARTY
-            )
+            ) ?: ByteArray(0)
         }
     /* constant overhead: rp type, ref, orig/dest/buf lengths */
     val bufLen = 5 + smscBcd.size + pdu.size

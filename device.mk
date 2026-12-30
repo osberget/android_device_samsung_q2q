@@ -9,6 +9,9 @@ $(call inherit-product, device/samsung/sm8350-common/common.mk)
 # Device Overlays
 PRODUCT_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    Launcher3QuickStep
+
 # Open-source Phh/Floss IMS service replaces the unavailable Samsung IMS app.
 PRODUCT_PACKAGES += PhhIms
 
@@ -36,11 +39,8 @@ PRODUCT_SYSTEM_PROPERTIES += \
     ro.hardware.egl=adreno \
     ro.hardware.vulkan=adreno \
     ro.board.platform=lahaina \
-    pm.dexopt.first-boot=verify \
-    pm.dexopt.boot-after-ota=verify \
-    pm.dexopt.boot-after-mainline-update=verify \
     dalvik.vm.usejit=true \
-    dalvik.vm.usejitprofiles=false \
+    dalvik.vm.usejitprofiles=true \
     ro.sys.fw.dex2oat_thread_count=4 \
     dalvik.vm.dex2oat-threads=4 \
     dalvik.vm.boot-dex2oat-threads=4 \
@@ -65,12 +65,12 @@ PRODUCT_SYSTEM_PROPERTIES += \
     bluetooth.profile.pan.panu.enabled=true \
     ro.audio.bt.g_sco_samplerate=true
 
-# Disable Qualcomm SPU / StrongBox SPU checks and set unencrypted data state
+# VaultKeeper & SPU properties
+# Note: ro.crypto.state / ro.crypto.type must NOT be hardcoded in vendor/build.prop
+# (they are read-only properties set by init/vold when mounting /data).
+# Note: Do NOT disable SPU (vendor.gatekeeper.disable_spu=true / vendor.disable_spu=1 removed;
+# SPU/StrongBox is required by hwvault for fingerprint enrollment).
 PRODUCT_VENDOR_PROPERTIES += \
-    vendor.gatekeeper.disable_spu=true \
-    vendor.disable_spu=1 \
-    ro.crypto.state=unencrypted \
-    ro.crypto.type=none \
     ro.security.vaultkeeper.native=0
 
 PRODUCT_COPY_FILES += \
@@ -106,7 +106,9 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/default-permissions-me.phh.ims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/default-permissions/default-permissions-me.phh.ims.xml \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.fingerprint.xml \
     $(LOCAL_PATH)/configs/camera/camxoverridesettings.txt:system/etc/q2q_camera/camxoverridesettings.txt \
+    $(LOCAL_PATH)/configs/camera/camxoverridesettings.txt:$(TARGET_COPY_OUT_VENDOR)/etc/camera/camxoverridesettings.txt \
     $(LOCAL_PATH)/prebuilt/camera/q2q_cam_provider_wrapper:system/etc/q2q_camera/q2q_cam_provider_wrapper \
+    $(LOCAL_PATH)/prebuilt/camera/vendor.samsung.hardware.camera.provider@4.0-legacy.so:system/etc/q2q_camera/vendor.samsung.hardware.camera.provider@4.0-legacy.so \
     $(LOCAL_PATH)/seccomp/samsung.software.media.c2@1.0-policy:system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy \
     $(LOCAL_PATH)/init.q2q.system.rc:system/etc/init/init.q2q.system.rc \
     $(LOCAL_PATH)/init.q2q.override.rc:system/etc/init/init.q2q.override.rc \
@@ -115,14 +117,21 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/init.q2q.modules.sh:system/bin/init.q2q.modules.sh \
     $(LOCAL_PATH)/init.q2q.vendor_rw.sh:system/bin/init.q2q.vendor_rw.sh \
     $(LOCAL_PATH)/init.q2q.ims.sh:system/bin/init.q2q.ims.sh \
+    $(LOCAL_PATH)/init.q2q.wifi.sh:system/bin/init.q2q.wifi.sh \
+    $(LOCAL_PATH)/init.q2q.wifi_mac.sh:system/bin/init.q2q.wifi_mac.sh \
     $(LOCAL_PATH)/sepolicy/30.0.cil:$(TARGET_COPY_OUT_SYSTEM)/etc/selinux/mapping/30.0.cil \
     $(LOCAL_PATH)/sepolicy/30.0.compat.cil:$(TARGET_COPY_OUT_SYSTEM)/etc/selinux/mapping/30.0.compat.cil \
     $(LOCAL_PATH)/cgroups.json:$(TARGET_COPY_OUT_VENDOR)/etc/cgroups.json \
     $(LOCAL_PATH)/cgroups.json:system/etc/cgroups.json \
     $(LOCAL_PATH)/configs/device_state_configuration.xml:system/etc/devicestate/device_state_configuration.xml \
     $(LOCAL_PATH)/configs/display_layout_configuration.xml:system/etc/displayconfig/display_layout_configuration.xml \
+    $(LOCAL_PATH)/configs/display/display_id_4630947232161729154.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630947232161729154.xml \
     $(LOCAL_PATH)/configs/display/display_id_4630947232161729155.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630947232161729155.xml \
     $(LOCAL_PATH)/configs/idc/sec_e-pen.idc:$(TARGET_COPY_OUT_PRODUCT)/usr/idc/sec_e-pen.idc \
+    $(LOCAL_PATH)/configs/idc/sec_touchscreen.idc:$(TARGET_COPY_OUT_PRODUCT)/usr/idc/sec_touchscreen.idc \
+    $(LOCAL_PATH)/configs/idc/sec_touchscreen2.idc:$(TARGET_COPY_OUT_PRODUCT)/usr/idc/sec_touchscreen2.idc \
+    $(LOCAL_PATH)/configs/nfc/libnfc-nxp.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-nxp.conf \
+    $(LOCAL_PATH)/configs/nfc/libnfc-nxp_RF.conf:$(TARGET_COPY_OUT_VENDOR)/etc/nfc/libnfc-nxp_RF.conf \
     $(LOCAL_PATH)/configs/vendor_file_contexts:system/etc/q2q_vendor_file_contexts \
     system/core/rootdir/etc/ld.config.txt:system/etc/ld.config.txt \
     $(foreach f,$(wildcard $(LOCAL_PATH)/vndk-30/lib64/*.so),$(f):system/lib64/vndk-30/$(notdir $(f))) \
@@ -158,6 +167,7 @@ PRODUCT_PACKAGES += \
     android.hardware.health@2.1-service \
     android.hardware.keymaster@4.0 \
     android.hardware.media.omx@1.0 \
+    android.hardware.nfc-service.nxp \
     android.hardware.nfc@1.0 \
     android.hardware.radio@1.0 \
     android.hardware.secure_element@1.0 \
@@ -187,3 +197,24 @@ $(call inherit-product-if-exists, vendor/samsung/q2q/q2q-vendor.mk)
 
 # Prevent recovery init script from leaking into system root ramdisk (placed at bottom to execute after common.mk inheritance)
 PRODUCT_COPY_FILES := $(filter-out device/samsung/sm8350-common/recovery/root/init.recovery.qcom.rc:root/init.recovery.qcom.rc,$(PRODUCT_COPY_FILES))
+
+# Stock SM8350 vendor blobs are 4KB-aligned; q2q runs a 4KB kernel (5.4).
+PRODUCT_CHECK_PREBUILT_MAX_PAGE_SIZE := false
+
+# q2q launched with Android 11 (API 30)
+PRODUCT_SHIPPING_API_LEVEL := 30
+
+# Sensors multihal HAL built from source (links cleanly against Android 17 libbase)
+PRODUCT_PACKAGES += \
+    android.hardware.sensors@2.1-service.multihal
+
+# Audio ACDB calibration files expected by libacdbloader.so at /vendor/etc/audconf/OPEN/
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Bluetooth_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Bluetooth_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/General_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/General_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Global_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Global_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Handset_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Handset_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Hdmi_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Hdmi_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Headset_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Headset_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/Speaker_cal.acdb:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/Speaker_cal.acdb \
+    $(LOCAL_PATH)/configs/audconf/OPEN/workspaceFile.qwsp:$(TARGET_COPY_OUT_VENDOR)/etc/audconf/OPEN/workspaceFile.qwsp

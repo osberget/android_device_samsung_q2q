@@ -2,3 +2,8 @@
 /spu(/.*)?         u:object_r:spu_file:s0
 /sec_efs(/.*)?     u:object_r:sec_efs_file:s0
 /keyrefuge(/.*)?   u:object_r:keyrefuge_file:s0
+/dev/ion           u:object_r:ion_device:s0
+/vendor/bin/hw/android\.hardware\.usb-service\.samsung    u:object_r:hal_usb_default_exec:s0
+/vendor/bin/hw/vendor\.samsung\.hardware\.light-service   u:object_r:hal_light_default_exec:s0
+/vendor/bin/hw/vendor\.samsung\.hardware\.camera\.provider@4\.0-service_64 u:object_r:hal_camera_default_exec:s0
+/vendor/bin/hermesd                                      u:object_r:hermesd_exec:s0

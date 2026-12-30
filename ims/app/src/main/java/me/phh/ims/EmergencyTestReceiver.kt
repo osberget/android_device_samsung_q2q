@@ -30,7 +30,61 @@ class EmergencyTestReceiver : BroadcastReceiver() {
         when (step) {
             "pdn" -> probePdn(context.applicationContext)
             "register" -> testRegister(context.applicationContext)
+            "epdg" -> testEpdg(context.applicationContext, intent.getStringExtra("host"), registerSip = false)
+            "vowifi" -> testEpdg(context.applicationContext, intent.getStringExtra("host"), registerSip = true)
             else -> Log.w(TAG, "Unknown step $step")
+        }
+    }
+
+    private fun testEpdg(ctxt: Context, hostOverride: String?, registerSip: Boolean) {
+        val sm = ctxt.getSystemService(android.telephony.SubscriptionManager::class.java)
+        val slotId = sm.activeSubscriptionInfoList?.firstOrNull()?.simSlotIndex ?: 0
+        Log.w(TAG, "Starting ePDG test on slot=$slotId hostOverride=$hostOverride registerSip=$registerSip")
+        var sip: me.phh.sip.SipHandler? = null
+        var mgr: EpdgManager? = null
+        mgr = EpdgManager(
+            ctxt = ctxt,
+            slotId = slotId,
+            onTunnelReady = { net, lp ->
+                Log.w(TAG, "EPDG TUNNEL READY! net=$net iface=${lp.interfaceName} addrs=${lp.linkAddresses} pcscf=${lp.pcscfServers} dns=${lp.dnsServers}")
+                if (registerSip) {
+                    val s = me.phh.sip.SipHandler(ctxt, slotId = slotId)
+                    sip = s
+                    s.imsReadyCallback = {
+                        Log.w(TAG, "VOWIFI SIP REGISTER: 200 OK!")
+                        thread {
+                            Thread.sleep(5000)
+                            try { s.deregister() } catch (_: Throwable) {}
+                            Thread.sleep(2000)
+                            s.shutdown()
+                            mgr?.stop()
+                            Log.w(TAG, "VoWiFi test completed cleanly")
+                        }
+                    }
+                    s.imsFailureCallback = {
+                        Log.w(TAG, "VOWIFI SIP REGISTER: FAILED (see PHH SipHandler log)")
+                        s.shutdown()
+                        mgr?.stop()
+                    }
+                    s.connectOverWifi(net, lp)
+                } else {
+                    thread {
+                        Thread.sleep(5000)
+                        mgr?.stop()
+                        Log.w(TAG, "ePDG tunnel-only test completed cleanly")
+                    }
+                }
+            },
+            onTunnelClosed = { reason ->
+                Log.w(TAG, "EPDG TUNNEL CLOSED: $reason")
+            }
+        )
+        mgr.start(hostOverride)
+        thread {
+            Thread.sleep(45_000)
+            try { sip?.shutdown() } catch (_: Throwable) {}
+            try { mgr.stop() } catch (_: Throwable) {}
+            Log.w(TAG, "ePDG test safety timeout reached")
         }
     }
 

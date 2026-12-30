@@ -1,9 +1,6 @@
 on early-init
     loglevel 7
     write /proc/sys/kernel/printk "7 7 7 7"
-    write /dev/kmsg "=== INIT SECOND STAGE STARTED SUCCESSFULLY ==="
-    write /metadata/boot_kmsg.txt "=== STAGE 2 INIT STARTED ===\n"
-    write /sys/fs/selinux/enforce 0
     write /sys/module/subsystem_restart/parameters/disable_restart_work 2559098349
     write /sys/module/msm_subsystem_restart/parameters/disable_restart_work 2559098349
     setprop sys.usb.configfs 1
@@ -21,8 +18,6 @@ on early-init
     chown radio radio /mnt/vendor/efs
 
 on init
-    write /dev/kmsg "=== Q2Q DEBUG: ON INIT REACHED ==="
-    write /metadata/boot_kmsg.txt "=== ON INIT REACHED ===\n"
     chmod 0666 /dev/dri/card0
     chmod 0666 /dev/dri/renderD128
     chown system graphics /dev/dri/card0
@@ -31,46 +26,27 @@ on init
     chmod 0666 /dev/dma_heap/system
 
 on post-fs
-    write /dev/kmsg "=== Q2Q DEBUG: ON POST-FS REACHED ==="
-    write /cache/boot_log.txt "POST-FS REACHED\n"
-    write /metadata/boot_kmsg.txt "=== ON POST-FS REACHED ===\n"
     start q2q_vendor_rw
-    mount none /system/etc/media_codecs.xml /vendor/etc/media_codecs.xml bind
-    mount none /system/etc/audio_policy_configuration.xml /vendor/etc/audio_policy_configuration.xml bind
-    mount none /system/etc/devicestate/device_state_configuration.xml /vendor/etc/devicestate/device_state_configuration.xml bind
-    mount none /system/etc/displayconfig/display_layout_configuration.xml /vendor/etc/displayconfig/display_layout_configuration.xml bind
-    mount none /system/etc/q2q_vendor_file_contexts /vendor/etc/selinux/vendor_file_contexts bind
-    restart ueventd
+    exec u:r:su:s0 root root -- /system/bin/sh -c "mount -o bind /system/etc/media_codecs.xml /vendor/etc/media_codecs.xml; mount -o bind /system/etc/audio_policy_configuration.xml /vendor/etc/audio_policy_configuration.xml; mount -o bind /system/etc/devicestate/device_state_configuration.xml /vendor/etc/devicestate/device_state_configuration.xml; mount -o bind /system/etc/displayconfig/display_layout_configuration.xml /vendor/etc/displayconfig/display_layout_configuration.xml; mount -o bind /system/etc/q2q_vendor_file_contexts /vendor/etc/selinux/vendor_file_contexts"
+    # Do NOT restart ueventd during post-fs: vendor.spdaemon and vendor.sec_nvm start in
+    # post-fs (init.spdaemon.rc) and create /dev/sec_nvm_sp_keymaster & /dev/cryptoapp via
+    # spcom; restarting ueventd drops those uevents and deadlocks SPU/StrongBox/hwvault/FP.
+    # restart ueventd
     exec - root root -- /system/bin/setfattr -n security.selinux -v u:object_r:sysfs:s0 /sys/bus/usb/devices
     mkdir /odm 0755 root root
     mount tmpfs tmpfs /odm mode=0755,size=64M
-    mkdir /odm/lib 0755 root root
-    mkdir /odm/lib/bt 0755 root root
-    mkdir /odm/lib64 0755 root root
-    mkdir /odm/lib64/bt 0755 root root
-    exec - root root -- /system/bin/sh -c "cp -r /system/etc/q2q_bt_libs32/* /odm/lib/bt/ 2>/dev/null; cp -r /system/etc/q2q_bt_libs/* /odm/lib64/bt/ 2>/dev/null; chmod 0644 /odm/lib/bt/*.so /odm/lib/bt/hw/*.so /odm/lib64/bt/*.so /odm/lib64/bt/hw/*.so; chmod 0755 /odm/lib64/bt/q2q_bt_audio_service_vendor /odm/lib/bt/libq2q_hidl_shim.so; restorecon_recursive /odm"
-    mount none /odm/lib/bt/hw/audio.bluetooth.default.so /vendor/lib/hw/audio.bluetooth.default.so bind
-    mount none /odm/lib64/bt/hw/audio.bluetooth.default.so /vendor/lib64/hw/audio.bluetooth.default.so bind
-    mount none /odm/lib64/bt/q2q_bt_audio_service_vendor /system_ext/bin/q2q_bt_audio_service bind
-    mount none /system/etc/q2q_bt_audio_manifest.xml /vendor/etc/vintf/manifest/sec_c2_manifest_default0.xml bind
-    mkdir /odm/bin 0755 root root
-    exec - root root -- /system/bin/sh -c "cp /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64 /odm/bin/sec-cam-provider-orig 2>/dev/null; cp /system/etc/q2q_camera/q2q_cam_provider_wrapper /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chmod 0755 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chcon u:object_r:hal_camera_default_exec:s0 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null"
-    mount none /odm/bin/q2q_cam_provider_wrapper /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64 bind
-    exec u:r:vendor_modprobe:s0 root root -- /system/bin/sh /system/bin/init.q2q.modules.sh
-    mount none /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-base-policy bind
-    mount none /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-ext-policy bind
+    exec u:r:su:s0 root root -- /system/bin/sh -c "mkdir -p /odm/lib/bt /odm/lib64/bt /odm/bin; chmod 0755 /odm/lib /odm/lib/bt /odm/lib64 /odm/lib64/bt /odm/bin; cp -r /system/etc/q2q_bt_libs32/* /odm/lib/bt/ 2>/dev/null; cp -r /system/etc/q2q_bt_libs/* /odm/lib64/bt/ 2>/dev/null; chmod 0755 /odm/lib/bt /odm/lib/bt/hw /odm/lib64/bt /odm/lib64/bt/hw 2>/dev/null; chmod 0644 /odm/lib/bt/*.so /odm/lib/bt/hw/*.so /odm/lib64/bt/*.so /odm/lib64/bt/hw/*.so; chmod 0755 /odm/lib64/bt/q2q_bt_audio_service_vendor /odm/lib/bt/libq2q_hidl_shim.so; chcon -R u:object_r:vendor_file:s0 /odm/lib /odm/lib64; chcon u:object_r:system_file:s0 /odm/lib64/bt/q2q_bt_audio_service_vendor 2>/dev/null; mount -o bind /odm/lib/bt/hw/audio.bluetooth.default.so /vendor/lib/hw/audio.bluetooth.default.so; mount -o bind /odm/lib64/bt/hw/audio.bluetooth.default.so /vendor/lib64/hw/audio.bluetooth.default.so; mount -o bind /odm/lib64/bt/q2q_bt_audio_service_vendor /system_ext/bin/q2q_bt_audio_service; mount -o bind /system/etc/q2q_bt_audio_manifest.xml /vendor/etc/vintf/manifest/sec_c2_manifest_default0.xml"
+    exec u:r:su:s0 root root -- /system/bin/sh -c "mkdir -p /odm/bin /odm/lib64; chmod 0755 /odm/bin /odm/lib64; chcon u:object_r:vendor_file:s0 /odm/bin 2>/dev/null; cp /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64 /odm/bin/sec-cam-provider-orig 2>/dev/null; cp /system/etc/q2q_camera/q2q_cam_provider_wrapper /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; cp /system/etc/q2q_camera/vendor.samsung.hardware.camera.provider@4.0-legacy.so /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so 2>/dev/null; chmod 0755 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chmod 0644 /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so 2>/dev/null; chcon u:object_r:hal_camera_default_exec:s0 /odm/bin/sec-cam-provider-orig /odm/bin/q2q_cam_provider_wrapper 2>/dev/null; chcon u:object_r:vendor_file:s0 /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so 2>/dev/null; mount -o bind /odm/bin/q2q_cam_provider_wrapper /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64; mount -o bind /odm/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so /vendor/lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so"
+    exec u:r:su:s0 root root -- /system/bin/sh /system/bin/init.q2q.wifi_mac.sh
+    exec u:r:su:s0 root root -- /system/bin/sh /system/bin/init.q2q.modules.sh
+    exec u:r:su:s0 root root -- /system/bin/sh -c "mount -o bind /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-base-policy; mount -o bind /system/etc/seccomp_policy/samsung.software.media.c2@1.0-policy /vendor/etc/seccomp_policy/samsung.software.media.c2-ext-policy"
     mkdir /sys/fs/cgroup/apps 0755 system system
     mkdir /sys/fs/cgroup/system 0755 system system
-    mkdir /cache/bootlogs 0777 root root
     mkdir /dev/usb-ffs 0770 shell shell
     mkdir /dev/usb-ffs/adb 0770 shell shell
     mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
 
 on boot
-    write /dev/kmsg "=== Q2Q DEBUG: ON BOOT REACHED ==="
-    write /cache/boot_log.txt "BOOT REACHED\n"
-    write /metadata/boot_kmsg.txt "=== ON BOOT REACHED ===\n"
-    write /sys/fs/selinux/enforce 0
     exec u:r:su:s0 root root -- /system/bin/ip link set rmnet_ipa0 up
     exec u:r:init:s0 root root -- /system/bin/sh /system/bin/init.q2q.usb.sh
     # Disable SPSS watchdog reboot loop for all subsys nodes
@@ -92,8 +68,6 @@ on early-boot
 
 on post-fs-data
     setprop sys.q2q.postfs_ok 1
-    write /dev/kmsg "=== Q2Q DEBUG: ON POST-FS-DATA REACHED ==="
-    write /cache/boot_log.txt "POST-FS-DATA REACHED\n"
     mkdir /data/media 0770 1023 1023
     mkdir /data/media/0 0770 1023 1023
     mkdir /data/vendor/gatekeeper 0770 system system
@@ -123,7 +97,7 @@ service q2q_modules_loader /system/bin/sh /system/bin/init.q2q.modules.sh
     user root
     group root
     oneshot
-    seclabel u:r:vendor_modprobe:s0
+    seclabel u:r:su:s0
 
 on property:vendor.all.modules.ready=1
     write /sys/kernel/boot_adsp/boot 1
@@ -138,25 +112,34 @@ on property:vendor.all.modules.ready=1
     start network_config
     start sim_config
 
+on property:init.svc.cnss-daemon=running
+    start q2q_wlan_loader
+
+on property:sys.boot_completed=1
+    start q2q_wlan_loader
+    start q2q_wifi_restore
+
+service q2q_wlan_loader /system/bin/sh -c "grep -q '^wlan ' /proc/modules || insmod /vendor/lib/modules/qca_cld3_wlan.ko"
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:su:s0
+
+service q2q_wifi_restore /system/bin/sh /system/bin/init.q2q.wifi.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:su:s0
+
 service spss_disable /system/bin/sh -c "for f in /sys/bus/msm_subsys/devices/subsys*/name; do if grep -q spss \$f; then dir=\$(dirname \$f); echo SYSTEM > \$dir/restart_level; fi; done"
     class early_hal
     user root
     group root
     oneshot
-
-service boot_logger /system/bin/sh -c "while true; do dmesg > /cache/kmsg.txt; sleep 2; done"
-    class early_hal
-    user root
-    group root
-    seclabel u:r:su:s0
-    disabled
-
-service persistent_logcat /system/bin/logcat -b all -v threadtime -f /cache/logcat.txt
-    class main
-    user root
-    group root log
-    seclabel u:r:su:s0
-    disabled
 
 on property:sys.usb.config=adb && property:sys.usb.configfs=1
     start adbd
@@ -169,20 +152,6 @@ service health-interface-provider /vendor/bin/hw/android.hardware.health@2.1-ser
     file /dev/kmsg w
     interface android.hardware.health@2.1::IHealth default
     interface android.hardware.health@2.0::IHealth default
-
-service boot_dmesg /system/bin/sh -c "/system/bin/dmesg -w > /cache/bootlogs/dmesg.txt"
-    class core
-    user root
-    group root
-    seclabel u:r:init:s0
-    disabled
-
-service boot_logcat /system/bin/logcat -b main,system,crash -f /cache/bootlogs/logcat.txt -r 20480 -n 3 auditd:S *:I
-    class core
-    user root
-    group root
-    seclabel u:r:init:s0
-    disabled
 
 on property:sys.boot_completed=1
     exec u:r:su:s0 root root -- /vendor/bin/secril_config_svc SimConfig
@@ -211,16 +180,6 @@ service q2q_storage_repair /system/bin/sh /system/bin/init.q2q.storage.sh
 # q2q_bt_audio_service is now hosted in-process inside vendor.audio-hal via libq2q_hidl_shim.so
 # so audio.bluetooth.default.so and android.hardware.bluetooth.audio-impl.so share
 # libbluetooth_audio_session_aidl.so state.
-
-service display-allocator-provider /vendor/bin/hw/vendor.qti.hardware.display.allocator-service
-    class hal animation
-    user system
-    group graphics drmrpc
-    capabilities SYS_NICE
-    onrestart restart surfaceflinger
-    interface android.hardware.graphics.allocator@4.0::IAllocator default
-    interface android.hardware.graphics.allocator@3.0::IAllocator default
-    interface android.hardware.graphics.allocator@2.0::IAllocator default
 
 service display-composer-provider /vendor/bin/hw/vendor.qti.hardware.display.composer-service
     class hal animation
